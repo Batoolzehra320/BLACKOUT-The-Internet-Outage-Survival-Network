@@ -20,7 +20,7 @@ def udp_heartbeat_listener():
 
     while True:
         try:
-            data, addr = udp_sock.recvfrom(1024)
+            data, _ = udp_sock.recvfrom(1024)
             if data == b"PING":
                 last_heartbeat_time = time.time() # Reset timer
                 if origin_is_down:
