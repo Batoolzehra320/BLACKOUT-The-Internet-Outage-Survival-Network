@@ -1,0 +1,53 @@
+# BLACKOUT: Task Sheet
+
+Format, status codes and ports: see `blackout_client/README_ANAS.md` (section 5) and `blackout_client/bop_common.py`.
+Ports: origin TCP 8080, proxy TCP 9090, heartbeat UDP 8081 (origin sends `PING <seq>` every 1 s).
+
+## Zainab: BOP spec + origin server
+- [ ] Origin server (TCP 8080, threaded): GET, LIST, CHECK
+- [ ] `origin/resources/` with: hospital_directory.txt, city_map.txt, flood_guide.txt, uncached_item.txt, big_map.bin (~200 KB)
+- [ ] Max-Age per category, Version = file modification time
+- [ ] UDP heartbeat sender (`PING <seq>` every 1 s to proxy UDP 8081)
+- [ ] Bad or half-sent request: reply 400, never crash
+- [ ] Write `docs/BOP_SPEC.md` so another group could implement it (R1)
+- [ ] HTTP vs BOP comparison table
+- [ ] Report: Introduction, Protocol specification
+
+## Batool: Caching proxy + heartbeat
+- [ ] Rewrite `proxy.py` to speak BOP (TCP 9090): GET, LIST, PIN, CHECK, STATS, BYE
+- [ ] Fix config (`CACHE_DIR`, `MAX_MISSED_PINGS` missing) and separate proxy/origin ports
+- [ ] GET logic: 210 fresh cache, 200 from origin, 211 stale if origin down, 504 if not cached
+- [ ] Honour Max-Age (cached items must expire)
+- [ ] Validate item names (no path traversal), return 400 on bad input
+- [ ] Persistent connections (KEEP/CLOSE), 503 when too many connections
+- [ ] Read origin responses fully by `Length` (no single `recv`)
+- [ ] Cache survives restart; add `--clear-cache`
+- [ ] UDP heartbeat on 8081 (`startswith(b"PING")`, DOWN after 3 s)
+- [ ] Log requests to `logs/proxy.log`
+- [ ] Test with a fake origin and Anas's client
+- [ ] Report: Implementation notes, Design tensions (at least 3)
+
+## Anas: Client, deployment, failure demo
+- [x] Client, config, tests, mock proxy, failure demo script
+- [ ] Set up 3 hosts (IPs, ping, firewall for ports 8080, 9090, 8081)
+- [ ] Network diagram + IP addressing plan
+- [ ] Integration test on the 3 hosts
+- [ ] Run real failure demo and save `logs/failure_demo.log`
+- [ ] Prepare the live demo
+- [ ] Report: Deployment architecture, Behaviour under failure, contributions table
+
+## Mustafa: Wireshark, measurements, sustainability
+- [ ] Wireshark capture: annotated packet (Ethernet, IP, TCP, BOP payload)
+- [ ] Capture the UDP heartbeat and the failure demo
+- [ ] Measure RTT, throughput, fetch time (5+ runs, mean and SD)
+- [ ] Compare cache hit vs miss, and persistent vs non-persistent (use `--repeat 10 --csv`)
+- [ ] Table + graph, explained with the delay model
+- [ ] Sustainability: % bytes saved, projected to ~10,000 users with assumptions
+- [ ] Report: Packet capture, Performance measurement, Sustainability
+
+## Everyone
+- [ ] Raw sockets only (no HTTP/Flask/requests libraries)
+- [ ] No 127.0.0.1 hardcoded
+- [ ] Push only your own folder
+- [ ] Declare AI usage for the appendix
+- [ ] Understand every part of the system (viva)

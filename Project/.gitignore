@@ -1,5 +1,8 @@
 # Byte-compiled / optimized / DLL files
+blackout_client/downloads/
+blackout_client/logs/
 __pycache__/
+*.pyc
 *.py[codz]
 *$py.class
 
