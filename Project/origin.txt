@@ -1,0 +1,8 @@
+[16:15:05] origin listening on TCP 8080, serving /mnt/user-data/outputs/package/origin/resources (max 50 connections)
+[16:15:05] heartbeat: sending 'PING <seq>' to 127.0.0.1:8081 every 1s
+[16:15:05] heartbeat: sending ok (seq 1)
+[16:15:06] 127.0.0.1:55212 GET uncached_item.txt -> 200 LIVE (423 bytes, close)
+[16:15:06] 127.0.0.1:55216 CHECK uncached_item.txt -> 230 UNCHANGED (0 bytes, close)
+[16:15:06] 127.0.0.1:55226 GET nothing.txt -> 404 NOT_FOUND (14 bytes, close)
+[16:15:06] 127.0.0.1:55228 'HELLO' -> 400 (unsupported command 'HELLO')
+[16:15:06] 127.0.0.1:55232 LIST map -> 240 OK (44 bytes, close)
