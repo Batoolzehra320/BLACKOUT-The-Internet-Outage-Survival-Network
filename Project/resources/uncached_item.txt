@@ -1,0 +1,2 @@
+Temporary shelter list for BLACKOUT demo.
+Item exists at origin but should never be requested before the failure demo.
