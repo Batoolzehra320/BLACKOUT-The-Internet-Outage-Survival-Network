@@ -31,10 +31,17 @@ def udp_heartbeat_listener():
         print("[*] Proxy listening for heartbeat on UDP %d" % config.ORIGIN_UDP_PORT)
         while True:
             data, _ = udp_sock.recvfrom(1024)
+<<<<<<< HEAD
             if data.startswith(b"PING "):
                 with state_lock:
                     last_heartbeat_time = time.time()
                     came_back = origin_is_down
+=======
+            if data.startswith(b"PING"):
+                last_heartbeat_time = time.time()
+                if origin_is_down:
+                    print("[ALERT] Origin is BACK ONLINE!")
+>>>>>>> 37f3732a547e3adc0c90dbc70e4abdbd54f19c56
                     origin_is_down = False
                 if came_back:
                     print("[ALERT] Origin is BACK ONLINE!")
