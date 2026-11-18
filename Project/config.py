@@ -1,16 +1,11 @@
 import os
 
-<<<<<<< HEAD
-# --- HOSTS (Use the REAL 10.110.156.x IPs) ---
-ORIGIN_HOST = os.environ.get("BOP_ORIGIN_HOST", "10.110.156.139")  
-PROXY_HOST  = os.environ.get("BOP_PROXY_HOST", "10.110.156.171")   
-CLIENT_HOST = os.environ.get("BOP_CLIENT_HOST", "10.110.156.61")  
-=======
+
 # --- HOSTS ---
 ORIGIN_HOST = os.environ.get("BOP_ORIGIN_HOST", "10.110.156.139")
 PROXY_HOST  = os.environ.get("BOP_PROXY_HOST", "10.110.156.171")
 CLIENT_HOST = os.environ.get("BOP_CLIENT_HOST", "10.110.156.61")
->>>>>>> 37f3732a547e3adc0c90dbc70e4abdbd54f19c56
+
 
 # --- PORTS ---
 PROXY_PORT = 9090
