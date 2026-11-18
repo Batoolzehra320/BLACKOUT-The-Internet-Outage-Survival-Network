@@ -1,28 +1,33 @@
 """
 BLACKOUT GUI Bridge Server
-A minimal HTTP server (stdlib only, no Flask) that exposes the BOP client
-over a simple JSON API so the HTML GUI can talk to the backend.
+Stdlib-only HTTP bridge that exposes the BOP client as JSON for the HTML GUI.
 
 Run:   python gui_server.py
-Then open http://localhost:7777 in your browser.
+Open:  http://localhost:7777
 """
 import json
 import os
+import statistics
 import sys
-import threading
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import parse_qs, urlparse
 
-# Make sure we can import the project modules
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import config
 from bop_common import BopError
-from client import BopClient, describe
+from client import BopClient
 
-# ─────────────────────────── BOP helper ────────────────────────────
+
+def _decode_body(body):
+    if not body:
+        return ""
+    if b"\x00" in body[:512]:
+        return "<binary data, %d bytes>" % len(body)
+    return body.decode("utf-8", "replace")
+
 
 def bop_request(command, arg="", host=None, port=None, mode="keep"):
     """Run one BOP command and return a dict ready for JSON."""
@@ -36,13 +41,6 @@ def bop_request(command, arg="", host=None, port=None, mode="keep"):
     )
     try:
         resp = client.request(command, arg)
-        body_text = ""
-        if resp.body:
-            if b"\x00" in resp.body[:512]:
-                body_text = "<binary data, %d bytes>" % len(resp.body)
-            else:
-                body_text = resp.body.decode("utf-8", "replace")
-
         return {
             "ok": resp.ok,
             "code": resp.code,
@@ -57,10 +55,11 @@ def bop_request(command, arg="", host=None, port=None, mode="keep"):
             "new_connection": resp.new_connection,
             "bytes_sent": resp.bytes_sent,
             "bytes_received": resp.bytes_received,
-            "body": body_text,
+            "body": _decode_body(resp.body),
             "stale": resp.stale,
             "command": resp.command,
             "arg": resp.arg,
+            "headers": dict(resp.headers),
         }
     except BopError as e:
         return {"ok": False, "error": str(e), "code": 0, "name": "ERROR"}
@@ -70,18 +69,100 @@ def bop_request(command, arg="", host=None, port=None, mode="keep"):
         client.close()
 
 
-# ─────────────────────────── HTTP handler ──────────────────────────
+def parse_stats_body(body):
+    """Accept both 'key: value' and 'key=value' lines from STATS."""
+    stats = {}
+    for line in (body or "").strip().splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if ":" in line:
+            key, value = line.split(":", 1)
+        elif "=" in line:
+            key, value = line.split("=", 1)
+        else:
+            continue
+        stats[key.strip()] = value.strip()
+    return stats
+
+
+def parse_list_body(body):
+    rows = []
+    for line in (body or "").strip().splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2:
+            rows.append({
+                "name": parts[0],
+                "category": parts[1],
+                "extra": parts[2] if len(parts) > 2 else "",
+            })
+        elif len(parts) == 1 and parts[0].strip():
+            rows.append({"name": parts[0].strip(), "category": "", "extra": ""})
+    return rows
+
+
+def run_benchmark(item, repeats, host=None, port=None, mode="keep"):
+    repeats = max(1, min(int(repeats or 5), 50))
+    client = BopClient(
+        host=host or config.PROXY_HOST,
+        port=port or config.PROXY_PORT,
+        keep_alive=(mode == "keep"),
+        connect_timeout=config.CONNECT_TIMEOUT,
+        read_timeout=config.READ_TIMEOUT,
+        retries=config.MAX_RETRIES,
+    )
+    runs = []
+    try:
+        for i in range(1, repeats + 1):
+            try:
+                resp = client.request("GET", item)
+                runs.append({
+                    "run": i,
+                    "ok": resp.ok,
+                    "code": resp.code,
+                    "name": resp.name,
+                    "source": resp.headers.get("Source", ""),
+                    "freshness": resp.headers.get("Freshness", ""),
+                    "elapsed_ms": round(resp.elapsed * 1000, 2),
+                    "connect_ms": round(resp.connect_time * 1000, 2),
+                    "new_connection": resp.new_connection,
+                    "bytes_received": resp.bytes_received,
+                })
+            except BopError as e:
+                runs.append({
+                    "run": i,
+                    "ok": False,
+                    "code": 0,
+                    "name": "ERROR",
+                    "error": str(e),
+                    "elapsed_ms": None,
+                })
+                break
+    finally:
+        client.close()
+
+    times = [r["elapsed_ms"] for r in runs if r.get("elapsed_ms") is not None]
+    summary = {
+        "count": len(times),
+        "mean_ms": round(statistics.mean(times), 2) if times else None,
+        "stdev_ms": round(statistics.stdev(times), 2) if len(times) > 1 else 0.0,
+        "min_ms": round(min(times), 2) if times else None,
+        "max_ms": round(max(times), 2) if times else None,
+    }
+    return {"ok": bool(times), "item": item, "mode": mode, "runs": runs, "summary": summary}
+
 
 class GUIHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
-        pass  # silence default access log
+        pass
 
     def _send_json(self, data, status=200):
-        body = json.dumps(data).encode()
+        body = json.dumps(data).encode("utf-8")
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
 
@@ -91,6 +172,7 @@ class GUIHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(data)
 
@@ -101,17 +183,25 @@ class GUIHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
 
+    def _qp(self, qs, key, default=""):
+        values = qs.get(key, [default])
+        return values[0] if values else default
+
+    def _endpoint_args(self, qs=None, payload=None):
+        qs = qs or {}
+        payload = payload or {}
+        host = payload.get("host") or self._qp(qs, "host") or None
+        port_raw = payload.get("port") or self._qp(qs, "port") or None
+        port = int(port_raw) if port_raw not in (None, "") else None
+        mode = payload.get("mode") or self._qp(qs, "mode", "keep") or "keep"
+        return host, port, mode
+
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
         qs = parse_qs(parsed.query)
 
-        def qp(key, default=""):
-            v = qs.get(key, [default])
-            return v[0] if v else default
-
-        # ── Serve GUI files ──
-        if path == "/" or path == "/index.html":
+        if path in ("/", "/index.html"):
             gui_path = os.path.join(HERE, "blackout_gui.html")
             if os.path.exists(gui_path):
                 self._send_file(gui_path, "text/html; charset=utf-8")
@@ -119,70 +209,57 @@ class GUIHandler(BaseHTTPRequestHandler):
                 self.send_error(404, "GUI file not found")
             return
 
-        # ── API routes ──
+        host, port, mode = self._endpoint_args(qs=qs)
+
         if path == "/api/get":
-            item = qp("item")
-            host = qp("host") or None
-            port_s = qp("port")
-            port = int(port_s) if port_s else None
-            mode = qp("mode", "keep")
-            result = bop_request("GET", item, host, port, mode)
-            self._send_json(result)
+            self._send_json(bop_request("GET", self._qp(qs, "item"), host, port, mode))
             return
 
         if path == "/api/list":
-            category = qp("category", "")
-            host = qp("host") or None
-            port_s = qp("port")
-            port = int(port_s) if port_s else None
-            result = bop_request("LIST", category, host, port)
-            # Parse the tab-separated body into structured rows
-            if result.get("ok") and result.get("body"):
-                rows = []
-                for line in result["body"].strip().splitlines():
-                    parts = line.split("\t")
-                    if len(parts) >= 2:
-                        rows.append({
-                            "name": parts[0],
-                            "category": parts[1],
-                            "extra": parts[2] if len(parts) > 2 else ""
-                        })
-                result["items"] = rows
+            result = bop_request("LIST", self._qp(qs, "category", ""), host, port, mode)
+            if result.get("ok"):
+                result["items"] = parse_list_body(result.get("body", ""))
             self._send_json(result)
             return
 
         if path == "/api/pin":
-            item = qp("item")
-            host = qp("host") or None
-            port_s = qp("port")
-            port = int(port_s) if port_s else None
-            result = bop_request("PIN", item, host, port)
-            self._send_json(result)
+            self._send_json(bop_request("PIN", self._qp(qs, "item"), host, port, mode))
             return
 
         if path == "/api/check":
-            item = qp("item")
-            host = qp("host") or None
-            port_s = qp("port")
-            port = int(port_s) if port_s else None
-            result = bop_request("CHECK", item, host, port)
-            self._send_json(result)
+            self._send_json(bop_request("CHECK", self._qp(qs, "item"), host, port, mode))
             return
 
         if path == "/api/stats":
-            host = qp("host") or None
-            port_s = qp("port")
-            port = int(port_s) if port_s else None
-            result = bop_request("STATS", "", host, port)
-            # Parse key=value body
-            if result.get("ok") and result.get("body"):
-                stats = {}
-                for line in result["body"].strip().splitlines():
-                    if "=" in line:
-                        k, v = line.split("=", 1)
-                        stats[k.strip()] = v.strip()
-                result["stats"] = stats
+            result = bop_request("STATS", "", host, port, mode)
+            if result.get("ok"):
+                result["stats"] = parse_stats_body(result.get("body", ""))
             self._send_json(result)
+            return
+
+        if path == "/api/bye":
+            self._send_json(bop_request("BYE", "", host, port, "close"))
+            return
+
+        if path == "/api/bench":
+            item = self._qp(qs, "item", config.DEMO_ITEM)
+            repeats = self._qp(qs, "repeats", "8")
+            self._send_json(run_benchmark(item, repeats, host, port, mode))
+            return
+
+        if path == "/api/health":
+            started = time.perf_counter()
+            probe = bop_request("STATS", "", host, port, mode)
+            self._send_json({
+                "ok": bool(probe.get("ok")),
+                "proxy_reachable": bool(probe.get("ok")),
+                "elapsed_ms": round((time.perf_counter() - started) * 1000, 2),
+                "proxy": {
+                    "host": host or config.PROXY_HOST,
+                    "port": port or config.PROXY_PORT,
+                },
+                "probe": probe,
+            })
             return
 
         if path == "/api/config":
@@ -194,6 +271,8 @@ class GUIHandler(BaseHTTPRequestHandler):
                 "connect_timeout": config.CONNECT_TIMEOUT,
                 "read_timeout": config.READ_TIMEOUT,
                 "max_retries": config.MAX_RETRIES,
+                "demo_item": config.DEMO_ITEM,
+                "commands": ["GET", "LIST", "PIN", "CHECK", "STATS", "BYE"],
             })
             return
 
@@ -209,32 +288,45 @@ class GUIHandler(BaseHTTPRequestHandler):
         except Exception:
             payload = {}
 
-        host = payload.get("host") or None
-        port = payload.get("port") or None
-        mode = payload.get("mode", "keep")
+        host, port, mode = self._endpoint_args(payload=payload)
 
         if path == "/api/get":
-            result = bop_request("GET", payload.get("item", ""), host, port, mode)
+            self._send_json(bop_request("GET", payload.get("item", ""), host, port, mode))
+            return
+        if path == "/api/list":
+            result = bop_request("LIST", payload.get("category", ""), host, port, mode)
+            if result.get("ok"):
+                result["items"] = parse_list_body(result.get("body", ""))
             self._send_json(result)
             return
-
         if path == "/api/pin":
-            result = bop_request("PIN", payload.get("item", ""), host, port)
+            self._send_json(bop_request("PIN", payload.get("item", ""), host, port, mode))
+            return
+        if path == "/api/check":
+            self._send_json(bop_request("CHECK", payload.get("item", ""), host, port, mode))
+            return
+        if path == "/api/stats":
+            result = bop_request("STATS", "", host, port, mode)
+            if result.get("ok"):
+                result["stats"] = parse_stats_body(result.get("body", ""))
             self._send_json(result)
             return
-
-        if path == "/api/check":
-            result = bop_request("CHECK", payload.get("item", ""), host, port)
-            self._send_json(result)
+        if path == "/api/bye":
+            self._send_json(bop_request("BYE", "", host, port, "close"))
+            return
+        if path == "/api/bench":
+            self._send_json(run_benchmark(
+                payload.get("item", config.DEMO_ITEM),
+                payload.get("repeats", 8),
+                host, port, mode,
+            ))
             return
 
         self.send_error(404)
 
 
-# ─────────────────────────── entry point ───────────────────────────
-
 if __name__ == "__main__":
-    port = 7777
+    port = int(os.environ.get("BOP_GUI_PORT", "7777"))
     server = HTTPServer(("0.0.0.0", port), GUIHandler)
     print("=" * 60)
     print("  BLACKOUT GUI Bridge running at http://localhost:%d" % port)
@@ -246,4 +338,3 @@ if __name__ == "__main__":
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nGUI server stopped.")
-

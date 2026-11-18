@@ -1,1230 +1,1031 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>BLACKOUT — Survival Network</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BLACKOUT — Survival Network Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Oxanium:wght@500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
-/* ═══════════════════════════════════════════
-   BLACKOUT GUI — Dark Emergency Theme
-   ═══════════════════════════════════════════ */
-:root {
-  --bg:        #0a0c10;
-  --bg2:       #111520;
-  --bg3:       #1a1f2e;
-  --bg4:       #22283a;
-  --border:    #2a3050;
-  --accent:    #f04040;
-  --accent2:   #ff6b35;
-  --amber:     #f0a000;
-  --green:     #22c55e;
-  --cyan:      #22d3ee;
-  --blue:      #3b82f6;
-  --purple:    #a855f7;
-  --text:      #e2e8f0;
-  --text2:     #94a3b8;
-  --text3:     #64748b;
-  --stale:     #f59e0b;
-  --danger:    #ef4444;
-  --shadow:    0 4px 32px rgba(0,0,0,0.6);
-  --glow-red:  0 0 20px rgba(240,64,64,0.3);
-  --glow-grn:  0 0 20px rgba(34,197,94,0.3);
-  --glow-amb:  0 0 20px rgba(240,160,0,0.3);
-  --radius:    10px;
-  --radius-sm: 6px;
-  --font:      'Courier New', 'Lucida Console', monospace;
-}
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { font-size: 14px; }
-body {
-  font-family: var(--font);
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100vh;
-  overflow-x: hidden;
-}
+  :root {
+    --bg0: #07110f;
+    --bg1: #0c1a16;
+    --bg2: #12241f;
+    --panel: rgba(14, 28, 24, 0.82);
+    --line: rgba(140, 190, 170, 0.16);
+    --text: #e7f3ec;
+    --muted: #8eaea0;
+    --signal: #2ee6a6;
+    --signal-dim: rgba(46, 230, 166, 0.16);
+    --amber: #f0a202;
+    --amber-dim: rgba(240, 162, 2, 0.16);
+    --danger: #ff5d5d;
+    --danger-dim: rgba(255, 93, 93, 0.14);
+    --blue: #5ec8ff;
+    --shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    --radius: 18px;
+  }
 
-/* ── Scanline overlay ── */
-body::before {
-  content: '';
-  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
-  background: repeating-linear-gradient(
-    0deg, transparent, transparent 2px,
-    rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px
-  );
-}
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    color: var(--text);
+    font-family: "Sora", system-ui, sans-serif;
+    background:
+      radial-gradient(1200px 700px at 12% -10%, rgba(46, 230, 166, 0.12), transparent 55%),
+      radial-gradient(900px 600px at 100% 0%, rgba(240, 162, 2, 0.10), transparent 50%),
+      linear-gradient(160deg, var(--bg0), #0a1612 45%, #08120f);
+    overflow-x: hidden;
+  }
 
-/* ── TOP BAR ── */
-.topbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 24px;
-  height: 56px;
-  background: var(--bg2);
-  border-bottom: 2px solid var(--accent);
-  box-shadow: var(--glow-red);
-  position: sticky; top: 0; z-index: 100;
-}
-.topbar-left { display: flex; align-items: center; gap: 12px; }
-.logo-icon {
-  width: 36px; height: 36px;
-  background: var(--accent);
-  border-radius: 6px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 20px;
-  box-shadow: var(--glow-red);
-  animation: pulse-red 2s ease-in-out infinite;
-}
-@keyframes pulse-red {
-  0%,100% { box-shadow: 0 0 10px rgba(240,64,64,0.4); }
-  50%      { box-shadow: 0 0 25px rgba(240,64,64,0.8); }
-}
-.logo-text { font-size: 1.3rem; font-weight: bold; letter-spacing: 3px; }
-.logo-text span { color: var(--accent); }
-.logo-sub { font-size: 0.65rem; color: var(--text3); letter-spacing: 2px; margin-top: 2px; }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(46, 230, 166, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(46, 230, 166, 0.035) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+    animation: gridDrift 28s linear infinite;
+  }
 
-.topbar-right { display: flex; align-items: center; gap: 16px; }
-.status-pill {
-  display: flex; align-items: center; gap: 7px;
-  padding: 5px 14px; border-radius: 999px;
-  font-size: 0.75rem; letter-spacing: 1px; font-weight: bold;
-  border: 1px solid;
-  transition: all 0.4s;
-}
-.status-pill.online  { background: rgba(34,197,94,0.1); border-color: var(--green); color: var(--green); box-shadow: var(--glow-grn); }
-.status-pill.offline { background: rgba(240,64,64,0.1); border-color: var(--accent); color: var(--accent); box-shadow: var(--glow-red); animation: blink 1s step-end infinite; }
-.status-pill.unknown { background: rgba(240,160,0,0.1); border-color: var(--amber); color: var(--amber); }
-@keyframes blink { 50% { opacity: 0.4; } }
-.dot {
-  width: 8px; height: 8px; border-radius: 50%;
-  background: currentColor;
-}
-.dot.pulse { animation: dot-pulse 1.5s ease-in-out infinite; }
-@keyframes dot-pulse { 50% { transform: scale(1.6); opacity: 0.5; } }
+  @keyframes gridDrift {
+    from { transform: translateY(0); }
+    to { transform: translateY(48px); }
+  }
 
-#clock {
-  font-size: 0.75rem; color: var(--text3); letter-spacing: 1px;
-}
+  @keyframes riseIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 
-/* ── LAYOUT ── */
-.layout {
-  display: grid;
-  grid-template-columns: 220px 1fr 300px;
-  grid-template-rows: 1fr;
-  height: calc(100vh - 56px);
-}
+  @keyframes pulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(46, 230, 166, 0.45); }
+    70% { box-shadow: 0 0 0 14px rgba(46, 230, 166, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(46, 230, 166, 0); }
+  }
 
-/* ── SIDEBAR ── */
-.sidebar {
-  background: var(--bg2);
-  border-right: 1px solid var(--border);
-  display: flex; flex-direction: column;
-  overflow-y: auto;
-}
-.sidebar-section { padding: 16px; }
-.sidebar-section + .sidebar-section { border-top: 1px solid var(--border); }
-.sidebar-label {
-  font-size: 0.6rem; letter-spacing: 3px; color: var(--text3);
-  text-transform: uppercase; margin-bottom: 10px;
-}
-.nav-btn {
-  display: flex; align-items: center; gap: 10px;
-  width: 100%; padding: 9px 12px;
-  background: transparent; border: 1px solid transparent;
-  border-radius: var(--radius-sm); color: var(--text2);
-  cursor: pointer; font-family: var(--font); font-size: 0.85rem;
-  transition: all 0.2s; text-align: left; margin-bottom: 4px;
-}
-.nav-btn:hover { background: var(--bg3); border-color: var(--border); color: var(--text); }
-.nav-btn.active {
-  background: rgba(240,64,64,0.12); border-color: var(--accent);
-  color: var(--accent); box-shadow: inset 0 0 10px rgba(240,64,64,0.1);
-}
-.nav-btn .icon { font-size: 1rem; width: 20px; text-align: center; }
+  @keyframes scan {
+    0% { transform: translateX(-120%); opacity: 0; }
+    20% { opacity: 0.55; }
+    100% { transform: translateX(220%); opacity: 0; }
+  }
 
-/* Config mini-form */
-.cfg-row { margin-bottom: 10px; }
-.cfg-label { font-size: 0.65rem; color: var(--text3); letter-spacing: 1px; margin-bottom: 4px; }
-.cfg-input {
-  width: 100%; padding: 6px 8px;
-  background: var(--bg3); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); color: var(--text);
-  font-family: var(--font); font-size: 0.8rem;
-  outline: none; transition: border-color 0.2s;
-}
-.cfg-input:focus { border-color: var(--accent); }
-.mode-toggle {
-  display: flex; gap: 6px; margin-top: 6px;
-}
-.mode-btn {
-  flex: 1; padding: 5px; text-align: center;
-  background: var(--bg3); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); cursor: pointer;
-  font-family: var(--font); font-size: 0.75rem; color: var(--text2);
-  transition: all 0.2s;
-}
-.mode-btn.active { background: rgba(240,64,64,0.15); border-color: var(--accent); color: var(--accent); }
+  .shell {
+    width: min(1240px, calc(100% - 2rem));
+    margin: 0 auto;
+    padding: 1.4rem 0 3rem;
+    position: relative;
+    z-index: 1;
+  }
 
-/* ── MAIN PANEL ── */
-.main {
-  display: flex; flex-direction: column;
-  overflow: hidden;
-  background: var(--bg);
-}
-.panel { display: none; flex-direction: column; height: 100%; overflow: hidden; }
-.panel.active { display: flex; }
+  .topbar {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 1rem;
+    align-items: stretch;
+    margin-bottom: 1.1rem;
+    animation: riseIn 0.6s ease both;
+  }
 
-.panel-header {
-  padding: 16px 24px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg2);
-  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-}
-.panel-title {
-  font-size: 1rem; font-weight: bold; letter-spacing: 2px;
-  color: var(--accent); text-transform: uppercase;
-}
-.panel-title .sub { font-size: 0.65rem; color: var(--text3); display: block; letter-spacing: 1px; margin-top: 2px; }
+  .brand-panel, .link-panel, .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow);
+  }
 
-.input-row { display: flex; gap: 8px; align-items: center; flex: 1; }
-.main-input {
-  flex: 1; padding: 8px 12px;
-  background: var(--bg3); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); color: var(--text);
-  font-family: var(--font); font-size: 0.9rem; outline: none;
-  transition: border-color 0.2s;
-  min-width: 0;
-}
-.main-input:focus { border-color: var(--accent); }
-.btn {
-  padding: 8px 16px; border-radius: var(--radius-sm);
-  font-family: var(--font); font-size: 0.8rem; letter-spacing: 1px;
-  cursor: pointer; border: 1px solid; transition: all 0.2s;
-  white-space: nowrap;
-}
-.btn-red   { background: rgba(240,64,64,0.15); border-color: var(--accent); color: var(--accent); }
-.btn-red:hover { background: var(--accent); color: white; box-shadow: var(--glow-red); }
-.btn-green { background: rgba(34,197,94,0.1); border-color: var(--green); color: var(--green); }
-.btn-green:hover { background: var(--green); color: #000; box-shadow: var(--glow-grn); }
-.btn-amber { background: rgba(240,160,0,0.1); border-color: var(--amber); color: var(--amber); }
-.btn-amber:hover { background: var(--amber); color: #000; box-shadow: var(--glow-amb); }
-.btn-blue  { background: rgba(59,130,246,0.1); border-color: var(--blue); color: var(--blue); }
-.btn-blue:hover { background: var(--blue); color: white; }
-.btn-cyan  { background: rgba(34,211,238,0.1); border-color: var(--cyan); color: var(--cyan); }
-.btn-cyan:hover { background: var(--cyan); color: #000; }
-.btn-sm { padding: 5px 10px; font-size: 0.72rem; }
+  .brand-panel {
+    padding: 1.35rem 1.4rem 1.2rem;
+    position: relative;
+    overflow: hidden;
+  }
 
-.panel-body {
-  flex: 1; overflow-y: auto; padding: 20px 24px;
-  display: flex; flex-direction: column; gap: 16px;
-}
+  .brand-panel::after {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; width: 35%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--signal), transparent);
+    animation: scan 3.8s ease-in-out infinite;
+  }
 
-/* ── RESPONSE CARD ── */
-.resp-card {
-  background: var(--bg2); border: 1px solid var(--border);
-  border-radius: var(--radius); overflow: hidden;
-  animation: slide-in 0.3s ease;
-}
-@keyframes slide-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.resp-card.ok     { border-left: 3px solid var(--green); }
-.resp-card.stale  { border-left: 3px solid var(--stale); }
-.resp-card.error  { border-left: 3px solid var(--accent); }
-.resp-card.cached { border-left: 3px solid var(--blue); }
+  .eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--signal);
+    margin-bottom: 0.55rem;
+  }
 
-.resp-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 16px;
-  background: var(--bg3);
-  flex-wrap: wrap; gap: 8px;
-}
-.resp-status {
-  display: flex; align-items: center; gap: 10px;
-}
-.code-badge {
-  font-size: 0.75rem; font-weight: bold; padding: 3px 8px;
-  border-radius: 4px; letter-spacing: 1px;
-}
-.code-200 { background: rgba(34,197,94,0.2); color: var(--green); }
-.code-210 { background: rgba(59,130,246,0.2); color: var(--blue); }
-.code-211 { background: rgba(240,160,0,0.2); color: var(--stale); }
-.code-220 { background: rgba(168,85,247,0.2); color: var(--purple); }
-.code-230, .code-231 { background: rgba(34,211,238,0.2); color: var(--cyan); }
-.code-240 { background: rgba(34,197,94,0.15); color: var(--green); }
-.code-404, .code-400, .code-503, .code-504 { background: rgba(239,68,68,0.2); color: var(--danger); }
-.code-err { background: rgba(239,68,68,0.2); color: var(--danger); }
+  .brand {
+    font-family: "Oxanium", sans-serif;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    margin: 0;
+  }
 
-.resp-meta { display: flex; gap: 10px; flex-wrap: wrap; }
-.meta-chip {
-  font-size: 0.65rem; padding: 2px 7px;
-  border-radius: 999px; letter-spacing: 1px;
-  border: 1px solid;
-}
-.chip-src-origin { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.3); color: var(--green); }
-.chip-src-cache  { background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.3); color: var(--blue); }
-.chip-fresh      { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.3); color: var(--green); }
-.chip-stale      { background: rgba(240,160,0,0.1); border-color: rgba(240,160,0,0.3); color: var(--stale); }
-.chip-time       { background: rgba(100,116,139,0.1); border-color: rgba(100,116,139,0.3); color: var(--text2); }
-.chip-bytes      { background: rgba(100,116,139,0.1); border-color: rgba(100,116,139,0.3); color: var(--text2); }
+  .brand span { color: var(--amber); }
 
-.resp-body {
-  padding: 14px 16px;
-  font-size: 0.82rem; color: var(--text2);
-  white-space: pre-wrap; word-break: break-word;
-  line-height: 1.6; max-height: 320px; overflow-y: auto;
-  border-top: 1px solid var(--border);
-}
-.resp-body::-webkit-scrollbar { width: 4px; }
-.resp-body::-webkit-scrollbar-track { background: transparent; }
-.resp-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .tagline {
+    margin: 0.7rem 0 0;
+    color: var(--muted);
+    max-width: 36rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
 
-.stale-warn {
-  margin: 8px 16px 0;
-  padding: 6px 10px;
-  background: rgba(240,160,0,0.1); border: 1px solid rgba(240,160,0,0.3);
-  border-radius: var(--radius-sm); font-size: 0.75rem; color: var(--stale);
-  display: flex; align-items: center; gap: 8px;
-}
+  .link-panel {
+    padding: 1rem 1.1rem;
+    display: grid;
+    gap: 0.7rem;
+  }
 
-/* ── LIST TABLE ── */
-.list-table { width: 100%; border-collapse: collapse; }
-.list-table th {
-  text-align: left; padding: 8px 12px;
-  font-size: 0.65rem; letter-spacing: 2px; color: var(--text3);
-  text-transform: uppercase; border-bottom: 1px solid var(--border);
-}
-.list-table td { padding: 8px 12px; border-bottom: 1px solid rgba(42,48,80,0.5); }
-.list-table tr:hover td { background: var(--bg3); }
-.list-table tr:last-child td { border-bottom: none; }
-.action-btns { display: flex; gap: 6px; }
+  .cfg-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.7fr 0.8fr auto;
+    gap: 0.55rem;
+  }
 
-/* ── STATS GRID ── */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 12px;
-}
-.stat-card {
-  background: var(--bg3); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 14px;
-  text-align: center;
-}
-.stat-value { font-size: 1.8rem; font-weight: bold; color: var(--accent); letter-spacing: 1px; }
-.stat-label { font-size: 0.65rem; color: var(--text3); letter-spacing: 2px; margin-top: 4px; }
+  label.field {
+    display: grid;
+    gap: 0.28rem;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
 
-/* ── LOG PANEL (right sidebar) ── */
-.log-panel {
-  background: var(--bg2);
-  border-left: 1px solid var(--border);
-  display: flex; flex-direction: column;
-}
-.log-header {
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: space-between;
-}
-.log-title { font-size: 0.65rem; letter-spacing: 3px; color: var(--text3); text-transform: uppercase; }
-.log-clear { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 0.7rem; font-family: var(--font); }
-.log-clear:hover { color: var(--accent); }
-.log-body {
-  flex: 1; overflow-y: auto; padding: 10px;
-  font-size: 0.72rem; line-height: 1.6;
-}
-.log-body::-webkit-scrollbar { width: 4px; }
-.log-body::-webkit-scrollbar-thumb { background: var(--border); }
-.log-entry { display: flex; gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(42,48,80,0.3); }
-.log-ts { color: var(--text3); flex-shrink: 0; }
-.log-msg { color: var(--text2); word-break: break-word; }
-.log-msg.ok     { color: var(--green); }
-.log-msg.error  { color: var(--danger); }
-.log-msg.warn   { color: var(--stale); }
-.log-msg.info   { color: var(--cyan); }
+  input, select, button, textarea {
+    font: inherit;
+  }
 
-/* ── LOADING SPINNER ── */
-.spinner {
-  display: none; align-items: center; justify-content: center;
-  gap: 10px; padding: 20px; color: var(--text3);
-}
-.spinner.visible { display: flex; }
-.spin-ring {
-  width: 20px; height: 20px; border-radius: 50%;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
+  input, select {
+    width: 100%;
+    background: rgba(7, 17, 15, 0.8);
+    border: 1px solid var(--line);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 0.65rem 0.75rem;
+    outline: none;
+  }
 
-/* ── EMPTY STATE ── */
-.empty-state {
-  flex: 1; display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  color: var(--text3); gap: 12px; text-align: center;
-}
-.empty-icon { font-size: 3rem; opacity: 0.3; }
-.empty-text { font-size: 0.8rem; letter-spacing: 1px; }
+  input:focus, select:focus, textarea:focus {
+    border-color: rgba(46, 230, 166, 0.55);
+  }
 
-/* ── ALERT BANNER ── */
-.alert-banner {
-  margin: 0 24px;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm); font-size: 0.8rem;
-  display: flex; align-items: center; gap: 10px; display: none;
-}
-.alert-banner.show { display: flex; }
-.alert-banner.blackout { background: rgba(240,64,64,0.15); border: 1px solid var(--accent); color: var(--accent); }
-.alert-banner.restored { background: rgba(34,197,94,0.1); border: 1px solid var(--green); color: var(--green); }
+  .btn {
+    border: 0;
+    border-radius: 12px;
+    padding: 0.68rem 0.95rem;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+  }
 
-/* ── QUICK ACCESS PANEL ── */
-.quick-items {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px;
-}
-.quick-card {
-  background: var(--bg3); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 14px; cursor: pointer;
-  transition: all 0.2s; display: flex; flex-direction: column; gap: 6px;
-}
-.quick-card:hover { border-color: var(--accent); box-shadow: var(--glow-red); transform: translateY(-2px); }
-.quick-card-icon { font-size: 1.5rem; }
-.quick-card-name { font-size: 0.85rem; font-weight: bold; color: var(--text); }
-.quick-card-cat { font-size: 0.65rem; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
-.quick-card-actions { display: flex; gap: 6px; margin-top: 6px; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn:disabled { opacity: 0.5; cursor: wait; transform: none; }
 
-/* ── NETWORK DIAGRAM ── */
-.network-diagram {
-  background: var(--bg3); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 20px;
-  display: flex; align-items: center; justify-content: center;
-  gap: 0; flex-wrap: nowrap; overflow-x: auto;
-}
-.nd-node {
-  background: var(--bg4); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 12px 16px; text-align: center;
-  min-width: 110px;
-}
-.nd-node.origin { border-color: var(--green); }
-.nd-node.proxy  { border-color: var(--blue); }
-.nd-node.client { border-color: var(--accent); }
-.nd-icon { font-size: 1.8rem; }
-.nd-label { font-size: 0.75rem; font-weight: bold; margin-top: 4px; }
-.nd-addr { font-size: 0.6rem; color: var(--text3); margin-top: 2px; }
-.nd-arrow {
-  flex: 1; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 4px;
-  min-width: 60px;
-}
-.nd-line {
-  height: 2px; width: 100%;
-  background: linear-gradient(90deg, var(--border), var(--accent), var(--border));
-}
-.nd-proto { font-size: 0.6rem; color: var(--text3); letter-spacing: 1px; }
+  .btn-signal {
+    background: linear-gradient(135deg, #26d39a, #1aa97a);
+    color: #04110c;
+  }
 
-/* Scrollbar global */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+  .btn-amber {
+    background: linear-gradient(135deg, #f0a202, #d88900);
+    color: #1a1200;
+  }
 
-/* ── Responsive ── */
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidebar, .log-panel { display: none; }
-}
+  .btn-ghost {
+    background: rgba(255,255,255,0.04);
+    color: var(--text);
+    border: 1px solid var(--line);
+  }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #ff6b6b, #d94848);
+    color: #1a0505;
+  }
+
+  .status-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    align-items: center;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.72rem;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.03);
+  }
+
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .dot.live {
+    background: var(--signal);
+    animation: pulseRing 1.8s infinite;
+  }
+
+  .dot.down { background: var(--danger); }
+  .dot.warn { background: var(--amber); }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.8rem;
+    margin: 1rem 0;
+    animation: riseIn 0.7s ease both 0.08s;
+  }
+
+  .metric {
+    padding: 1rem 1.05rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(18, 36, 31, 0.9), rgba(10, 20, 17, 0.9));
+    min-height: 96px;
+  }
+
+  .metric .k {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .metric .v {
+    margin-top: 0.45rem;
+    font-family: "Oxanium", sans-serif;
+    font-size: 1.55rem;
+    font-weight: 700;
+  }
+
+  .metric .s {
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 0.9rem;
+  }
+
+  .stack { display: grid; gap: 0.9rem; }
+
+  .panel { padding: 1.05rem 1.1rem 1.15rem; animation: riseIn 0.65s ease both; }
+  .panel h2 {
+    margin: 0 0 0.85rem;
+    font-family: "Oxanium", sans-serif;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  .panel h2 .sub {
+    font-family: "Sora", sans-serif;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .tab {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 0.42rem 0.8rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+  }
+
+  .tab.active {
+    color: #04110c;
+    background: var(--signal);
+    border-color: transparent;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1.4fr auto auto;
+    gap: 0.55rem;
+    align-items: end;
+  }
+
+  .quick {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .quick button {
+    text-align: left;
+    padding: 0.75rem 0.8rem;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.025);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  }
+
+  .quick button:hover {
+    border-color: rgba(46, 230, 166, 0.4);
+    background: var(--signal-dim);
+    transform: translateY(-1px);
+  }
+
+  .quick .name { font-weight: 600; font-size: 0.88rem; }
+  .quick .meta { color: var(--muted); font-size: 0.72rem; margin-top: 0.2rem; font-family: "IBM Plex Mono", monospace; }
+
+  .result {
+    margin-top: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: rgba(4, 12, 10, 0.65);
+    overflow: hidden;
+  }
+
+  .result-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0.7rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .chip {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.7rem;
+    padding: 0.28rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+  }
+
+  .chip.ok { color: var(--signal); background: var(--signal-dim); }
+  .chip.warn { color: var(--amber); background: var(--amber-dim); }
+  .chip.bad { color: var(--danger); background: var(--danger-dim); }
+  .chip.info { color: var(--blue); background: rgba(94, 200, 255, 0.12); }
+
+  pre.body {
+    margin: 0;
+    padding: 0.9rem;
+    max-height: 280px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: #d7ebe1;
+  }
+
+  .catalog {
+    display: grid;
+    gap: 0.45rem;
+    max-height: 320px;
+    overflow: auto;
+  }
+
+  .item-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.7rem 0.75rem;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .item-row strong { display: block; font-size: 0.9rem; }
+  .item-row span { color: var(--muted); font-size: 0.72rem; font-family: "IBM Plex Mono", monospace; }
+  .item-actions { display: flex; gap: 0.35rem; }
+
+  .charts {
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 0.8rem;
+  }
+
+  .chart-box {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 0.75rem;
+    background: rgba(4, 12, 10, 0.45);
+    min-height: 240px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .log {
+    max-height: 260px;
+    overflow: auto;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.74rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .log-line {
+    padding: 0.45rem 0.55rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .log-line.ok { border-color: rgba(46, 230, 166, 0.18); }
+  .log-line.bad { border-color: rgba(255, 93, 93, 0.22); }
+  .log-line .t { color: var(--muted); margin-right: 0.45rem; }
+
+  .toast {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 20;
+    min-width: 220px;
+    max-width: min(380px, calc(100% - 2rem));
+    padding: 0.85rem 1rem;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: rgba(10, 22, 18, 0.95);
+    box-shadow: var(--shadow);
+    transform: translateY(120%);
+    opacity: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 980px) {
+    .topbar, .layout, .metrics, .charts, .cfg-row, .form-grid { grid-template-columns: 1fr; }
+    .quick { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-panel">
+        <div class="eyebrow">Internet Outage Survival Network</div>
+        <h1 class="brand">BLACK<span>OUT</span></h1>
+        <p class="tagline">Ops console for the BOP proxy — fetch emergency resources, pin critical files, revalidate cache, and watch live latency and hit-rate graphs.</p>
+      </div>
+      <div class="link-panel">
+        <div class="cfg-row">
+          <label class="field">Proxy host
+            <input id="proxyHost" value="127.0.0.1" spellcheck="false" />
+          </label>
+          <label class="field">Port
+            <input id="proxyPort" value="9090" />
+          </label>
+          <label class="field">Mode
+            <select id="connMode">
+              <option value="keep">KEEP</option>
+              <option value="close">CLOSE</option>
+            </select>
+          </label>
+          <button class="btn btn-signal" id="btnHealth" type="button">Probe</button>
+        </div>
+        <div class="status-row">
+          <span class="pill"><span class="dot" id="proxyDot"></span><span id="proxyStatus">Proxy unknown</span></span>
+          <span class="pill"><span class="dot" id="originDot"></span><span id="originStatus">Origin unknown</span></span>
+          <span class="pill" id="uptimePill">uptime —</span>
+        </div>
+      </div>
+    </header>
 
-<!-- ══════════════ TOP BAR ══════════════ -->
-<header class="topbar">
-  <div class="topbar-left">
-    <div class="logo-icon">⚡</div>
-    <div>
-      <div class="logo-text"><span>BLACK</span>OUT</div>
-      <div class="logo-sub">SURVIVAL NETWORK — BOP/1.0</div>
+    <section class="metrics" id="metrics">
+      <div class="metric"><div class="k">Hit ratio</div><div class="v" id="mHit">—</div><div class="s">cache effectiveness</div></div>
+      <div class="metric"><div class="k">Requests</div><div class="v" id="mReq">—</div><div class="s">proxy counters</div></div>
+      <div class="metric"><div class="k">Cached / Pinned</div><div class="v" id="mCache">—</div><div class="s">items held locally</div></div>
+      <div class="metric"><div class="k">Last latency</div><div class="v" id="mLat">—</div><div class="s">most recent command</div></div>
+    </section>
+
+    <div class="layout">
+      <div class="stack">
+        <section class="panel">
+          <h2>Command deck <span class="sub">GET · PIN · CHECK · LIST · STATS · BYE</span></h2>
+          <div class="tabs" id="cmdTabs">
+            <button class="tab active" data-cmd="GET">GET</button>
+            <button class="tab" data-cmd="PIN">PIN</button>
+            <button class="tab" data-cmd="CHECK">CHECK</button>
+            <button class="tab" data-cmd="LIST">LIST</button>
+            <button class="tab" data-cmd="STATS">STATS</button>
+            <button class="tab" data-cmd="BYE">BYE</button>
+          </div>
+          <div class="form-grid" id="itemForm">
+            <label class="field">Item / category
+              <input id="itemName" value="hospital_directory.txt" spellcheck="false" />
+            </label>
+            <button class="btn btn-signal" id="btnRun" type="button">Run</button>
+            <button class="btn btn-ghost" id="btnClear" type="button">Clear</button>
+          </div>
+          <div class="quick" id="quickItems"></div>
+          <div class="result" id="resultBox">
+            <div class="result-head" id="resultHead">
+              <span class="chip info">idle</span>
+            </div>
+            <pre class="body" id="resultBody">Run a command to see the BOP response body here.</pre>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Latency lab <span class="sub">repeat GET for timing graphs</span></h2>
+          <div class="actions">
+            <label class="field" style="min-width:140px">Repeats
+              <input id="benchRepeats" type="number" min="2" max="50" value="8" />
+            </label>
+            <button class="btn btn-amber" id="btnBench" type="button">Run benchmark</button>
+            <button class="btn btn-ghost" id="btnRefreshStats" type="button">Refresh stats</button>
+          </div>
+          <div class="charts">
+            <div class="chart-box"><canvas id="latencyChart"></canvas></div>
+            <div class="chart-box"><canvas id="trafficChart"></canvas></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="stack">
+        <section class="panel">
+          <h2>Cache catalog <span class="sub">LIST from proxy</span></h2>
+          <div class="actions">
+            <button class="btn btn-ghost" id="btnList" type="button">Refresh list</button>
+          </div>
+          <div class="catalog" id="catalog">
+            <div class="item-row"><div><strong>No items yet</strong><span>Probe proxy, then refresh list</span></div></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Live activity <span class="sub">session log</span></h2>
+          <div class="actions">
+            <button class="btn btn-ghost" id="btnClearLog" type="button">Clear log</button>
+          </div>
+          <div class="log" id="activityLog"></div>
+        </section>
+      </div>
     </div>
   </div>
-  <div class="topbar-right">
-    <div class="status-pill unknown" id="originStatus">
-      <div class="dot pulse"></div>
-      <span id="originLabel">ORIGIN ?</span>
-    </div>
-    <div class="status-pill unknown" id="proxyStatus">
-      <div class="dot pulse"></div>
-      <span id="proxyLabel">PROXY ?</span>
-    </div>
-    <div id="clock"></div>
-  </div>
-</header>
 
-<!-- ══════════════ LAYOUT ══════════════ -->
-<div class="layout">
-
-  <!-- ── LEFT SIDEBAR ── -->
-  <aside class="sidebar">
-    <div class="sidebar-section">
-      <div class="sidebar-label">Navigation</div>
-      <button class="nav-btn active" onclick="showPanel('dashboard')" id="nav-dashboard">
-        <span class="icon">🏠</span> Dashboard
-      </button>
-      <button class="nav-btn" onclick="showPanel('get')" id="nav-get">
-        <span class="icon">📥</span> GET Resource
-      </button>
-      <button class="nav-btn" onclick="showPanel('list')" id="nav-list">
-        <span class="icon">📋</span> LIST Items
-      </button>
-      <button class="nav-btn" onclick="showPanel('pin')" id="nav-pin">
-        <span class="icon">📌</span> PIN to Cache
-      </button>
-      <button class="nav-btn" onclick="showPanel('check')" id="nav-check">
-        <span class="icon">🔍</span> CHECK Version
-      </button>
-      <button class="nav-btn" onclick="showPanel('stats')" id="nav-stats">
-        <span class="icon">📊</span> STATS
-      </button>
-      <button class="nav-btn" onclick="showPanel('network')" id="nav-network">
-        <span class="icon">🌐</span> Network Info
-      </button>
-    </div>
-
-    <div class="sidebar-section">
-      <div class="sidebar-label">Connection</div>
-      <div class="cfg-row">
-        <div class="cfg-label">PROXY HOST</div>
-        <input class="cfg-input" id="cfgProxyHost" placeholder="10.110.156.171"/>
-      </div>
-      <div class="cfg-row">
-        <div class="cfg-label">PROXY PORT</div>
-        <input class="cfg-input" id="cfgProxyPort" placeholder="9090"/>
-      </div>
-      <div class="cfg-row">
-        <div class="cfg-label">CONNECTION MODE</div>
-        <div class="mode-toggle">
-          <div class="mode-btn active" id="modeKeep" onclick="setMode('keep')">KEEP</div>
-          <div class="mode-btn" id="modeClose" onclick="setMode('close')">CLOSE</div>
-        </div>
-      </div>
-      <button class="btn btn-red btn-sm" style="width:100%;margin-top:6px" onclick="pingProxy()">▶ TEST PROXY</button>
-    </div>
-
-    <div class="sidebar-section">
-      <div class="sidebar-label">BOP Status Codes</div>
-      <div style="font-size:0.65rem;line-height:1.9;color:var(--text3)">
-        <span style="color:var(--green)">200</span> LIVE (from origin)<br>
-        <span style="color:var(--blue)">210</span> CACHED (fresh)<br>
-        <span style="color:var(--stale)">211</span> STALE (origin down)<br>
-        <span style="color:var(--purple)">220</span> PINNED<br>
-        <span style="color:var(--cyan)">230</span> UNCHANGED<br>
-        <span style="color:var(--cyan)">231</span> UPDATED<br>
-        <span style="color:var(--green)">240</span> OK<br>
-        <span style="color:var(--danger)">404</span> NOT FOUND<br>
-        <span style="color:var(--danger)">503</span> BUSY<br>
-        <span style="color:var(--danger)">504</span> ORIGIN DOWN<br>
-      </div>
-    </div>
-  </aside>
-
-  <!-- ── MAIN CONTENT ── -->
-  <main class="main">
-
-    <!-- ░░░ DASHBOARD ░░░ -->
-    <div class="panel active" id="panel-dashboard">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">🏠 Dashboard <span class="sub">BLACKOUT Survival Network Overview</span></div>
-        </div>
-        <button class="btn btn-red btn-sm" onclick="refreshDashboard()">↻ Refresh</button>
-      </div>
-      <div class="panel-body" id="dashboardBody">
-        <!-- Network Diagram -->
-        <div class="network-diagram" id="networkDiagram">
-          <div class="nd-node origin">
-            <div class="nd-icon">🖥</div>
-            <div class="nd-label" style="color:var(--green)">ORIGIN</div>
-            <div class="nd-addr" id="nd-origin-addr">...</div>
-            <div class="nd-addr">TCP :8080  UDP :8081</div>
-          </div>
-          <div class="nd-arrow">
-            <div class="nd-line"></div>
-            <div class="nd-proto">TCP + UDP<br>heartbeat</div>
-            <div class="nd-line"></div>
-          </div>
-          <div class="nd-node proxy">
-            <div class="nd-icon">🔀</div>
-            <div class="nd-label" style="color:var(--blue)">PROXY</div>
-            <div class="nd-addr" id="nd-proxy-addr">...</div>
-            <div class="nd-addr">TCP :9090</div>
-          </div>
-          <div class="nd-arrow">
-            <div class="nd-line"></div>
-            <div class="nd-proto">BOP/1.0<br>TCP</div>
-            <div class="nd-line"></div>
-          </div>
-          <div class="nd-node client">
-            <div class="nd-icon">💻</div>
-            <div class="nd-label" style="color:var(--accent)">CLIENT</div>
-            <div class="nd-addr" id="nd-client-addr">THIS GUI</div>
-            <div class="nd-addr">Port :7777</div>
-          </div>
-        </div>
-
-        <!-- Quick resource cards -->
-        <div>
-          <div class="sidebar-label" style="margin-bottom:10px">⚡ QUICK ACCESS — SURVIVAL RESOURCES</div>
-          <div class="quick-items">
-            <div class="quick-card" onclick="quickGet('hospital_directory.txt')">
-              <div class="quick-card-icon">🏥</div>
-              <div class="quick-card-name">Hospital Directory</div>
-              <div class="quick-card-cat">hospital • max-age 20s</div>
-              <div class="quick-card-actions">
-                <button class="btn btn-green btn-sm" onclick="event.stopPropagation();quickGet('hospital_directory.txt')">GET</button>
-                <button class="btn btn-blue btn-sm" onclick="event.stopPropagation();quickPin('hospital_directory.txt')">PIN</button>
-              </div>
-            </div>
-            <div class="quick-card" onclick="quickGet('city_map.txt')">
-              <div class="quick-card-icon">🗺</div>
-              <div class="quick-card-name">City Map / Routes</div>
-              <div class="quick-card-cat">map • max-age 60s</div>
-              <div class="quick-card-actions">
-                <button class="btn btn-green btn-sm" onclick="event.stopPropagation();quickGet('city_map.txt')">GET</button>
-                <button class="btn btn-blue btn-sm" onclick="event.stopPropagation();quickPin('city_map.txt')">PIN</button>
-              </div>
-            </div>
-            <div class="quick-card" onclick="quickGet('flood_guide.txt')">
-              <div class="quick-card-icon">🌊</div>
-              <div class="quick-card-name">Flood Survival Guide</div>
-              <div class="quick-card-cat">guide • max-age 120s</div>
-              <div class="quick-card-actions">
-                <button class="btn btn-green btn-sm" onclick="event.stopPropagation();quickGet('flood_guide.txt')">GET</button>
-                <button class="btn btn-blue btn-sm" onclick="event.stopPropagation();quickPin('flood_guide.txt')">PIN</button>
-              </div>
-            </div>
-            <div class="quick-card" onclick="quickGet('uncached_item.txt')">
-              <div class="quick-card-icon">🏕</div>
-              <div class="quick-card-name">Shelter List</div>
-              <div class="quick-card-cat">shelter • max-age 30s</div>
-              <div class="quick-card-actions">
-                <button class="btn btn-green btn-sm" onclick="event.stopPropagation();quickGet('uncached_item.txt')">GET</button>
-                <button class="btn btn-blue btn-sm" onclick="event.stopPropagation();quickPin('uncached_item.txt')">PIN</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Last response output for dashboard -->
-        <div id="dashResult"></div>
-      </div>
-    </div>
-
-    <!-- ░░░ GET PANEL ░░░ -->
-    <div class="panel" id="panel-get">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">📥 GET <span class="sub">Fetch a resource from proxy (cache or origin)</span></div>
-        </div>
-        <div class="input-row">
-          <input class="main-input" id="getItem" placeholder="e.g. hospital_directory.txt" list="itemSuggestions"/>
-          <datalist id="itemSuggestions">
-            <option value="hospital_directory.txt"/>
-            <option value="city_map.txt"/>
-            <option value="flood_guide.txt"/>
-            <option value="uncached_item.txt"/>
-          </datalist>
-          <button class="btn btn-red" onclick="doGet()">▶ GET</button>
-        </div>
-      </div>
-      <div class="panel-body" id="getBody">
-        <div class="empty-state">
-          <div class="empty-icon">📥</div>
-          <div class="empty-text">Enter an item name and click GET<br>Proxy will serve from cache or fetch from origin</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ░░░ LIST PANEL ░░░ -->
-    <div class="panel" id="panel-list">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">📋 LIST <span class="sub">Browse all available resources</span></div>
-        </div>
-        <div class="input-row">
-          <input class="main-input" id="listCat" placeholder="category filter (optional): hospital, map, guide..." list="catSuggestions"/>
-          <datalist id="catSuggestions">
-            <option value="hospital"/>
-            <option value="map"/>
-            <option value="guide"/>
-            <option value="shelter"/>
-          </datalist>
-          <button class="btn btn-cyan" onclick="doList()">▶ LIST</button>
-        </div>
-      </div>
-      <div class="panel-body" id="listBody">
-        <div class="empty-state">
-          <div class="empty-icon">📋</div>
-          <div class="empty-text">Click LIST to see all available resources</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ░░░ PIN PANEL ░░░ -->
-    <div class="panel" id="panel-pin">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">📌 PIN <span class="sub">Force-cache a resource before blackout</span></div>
-        </div>
-        <div class="input-row">
-          <input class="main-input" id="pinItem" placeholder="e.g. hospital_directory.txt" list="itemSuggestions"/>
-          <button class="btn btn-amber" onclick="doPin()">▶ PIN</button>
-        </div>
-      </div>
-      <div class="panel-body" id="pinBody">
-        <div class="empty-state">
-          <div class="empty-icon">📌</div>
-          <div class="empty-text">PIN force-fetches a resource to the proxy cache<br>Use this BEFORE the internet goes down!</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ░░░ CHECK PANEL ░░░ -->
-    <div class="panel" id="panel-check">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">🔍 CHECK <span class="sub">Verify if cached copy is still current</span></div>
-        </div>
-        <div class="input-row">
-          <input class="main-input" id="checkItem" placeholder="e.g. hospital_directory.txt" list="itemSuggestions"/>
-          <button class="btn btn-blue" onclick="doCheck()">▶ CHECK</button>
-        </div>
-      </div>
-      <div class="panel-body" id="checkBody">
-        <div class="empty-state">
-          <div class="empty-icon">🔍</div>
-          <div class="empty-text">CHECK validates proxy cache against origin<br>Returns UNCHANGED (230) or UPDATED (231)</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ░░░ STATS PANEL ░░░ -->
-    <div class="panel" id="panel-stats">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">📊 STATS <span class="sub">Proxy performance metrics</span></div>
-        </div>
-        <button class="btn btn-green btn-sm" onclick="doStats()">↻ Refresh Stats</button>
-      </div>
-      <div class="panel-body" id="statsBody">
-        <div class="empty-state">
-          <div class="empty-icon">📊</div>
-          <div class="empty-text">Click Refresh Stats to load proxy metrics</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ░░░ NETWORK INFO ░░░ -->
-    <div class="panel" id="panel-network">
-      <div class="panel-header">
-        <div>
-          <div class="panel-title">🌐 Network Info <span class="sub">BOP Protocol Architecture</span></div>
-        </div>
-      </div>
-      <div class="panel-body">
-        <div class="network-diagram" style="flex-direction:column; gap:20px; align-items:flex-start; justify-content:flex-start">
-          <div style="font-size:0.65rem;letter-spacing:3px;color:var(--text3)">BOP/1.0 WIRE FORMAT</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;width:100%">
-            <div style="background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
-              <div style="color:var(--cyan);font-size:0.7rem;letter-spacing:2px;margin-bottom:8px">REQUEST →</div>
-              <code style="font-size:0.75rem;color:var(--text2);line-height:2">
-                COMMAND [argument]\r\n<br>
-                Connection: KEEP|CLOSE\r\n<br>
-                \r\n
-              </code>
-            </div>
-            <div style="background:var(--bg4);border:1px solid var(--border);border-radius:var(--radius);padding:14px">
-              <div style="color:var(--green);font-size:0.7rem;letter-spacing:2px;margin-bottom:8px">RESPONSE ←</div>
-              <code style="font-size:0.75rem;color:var(--text2);line-height:2">
-                BOP/1.0 &lt;code&gt; &lt;NAME&gt;\r\n<br>
-                Length: N\r\n<br>
-                Category | Max-Age | Source | Freshness\r\n<br>
-                \r\n<br>
-                &lt;N bytes body&gt;
-              </code>
-            </div>
-          </div>
-        </div>
-
-        <!-- BOP Code Reference Table -->
-        <div class="resp-card ok" style="border-left-color: var(--cyan)">
-          <div class="resp-header"><span style="color:var(--cyan);letter-spacing:2px;font-size:0.75rem">BOP STATUS CODE REFERENCE</span></div>
-          <div class="resp-body" style="max-height:none">
-            <table class="list-table">
-              <thead><tr><th>Code</th><th>Name</th><th>Meaning</th><th>Source</th></tr></thead>
-              <tbody>
-                <tr><td><span class="code-badge code-200">200</span></td><td>LIVE</td><td>Fresh data fetched from origin</td><td>ORIGIN</td></tr>
-                <tr><td><span class="code-badge code-210">210</span></td><td>CACHED</td><td>Fresh data served from proxy cache</td><td>CACHE</td></tr>
-                <tr><td><span class="code-badge code-211">211</span></td><td>STALE</td><td>⚠ Expired cache — origin unreachable (BLACKOUT)</td><td>CACHE</td></tr>
-                <tr><td><span class="code-badge code-220">220</span></td><td>PINNED</td><td>Item force-cached successfully</td><td>ORIGIN</td></tr>
-                <tr><td><span class="code-badge code-230">230</span></td><td>UNCHANGED</td><td>Cache copy matches origin version</td><td>ORIGIN</td></tr>
-                <tr><td><span class="code-badge code-231">231</span></td><td>UPDATED</td><td>Cache updated with newer version</td><td>ORIGIN</td></tr>
-                <tr><td><span class="code-badge code-240">240</span></td><td>OK</td><td>Command succeeded (LIST, STATS, BYE)</td><td>—</td></tr>
-                <tr><td><span class="code-badge code-400">400</span></td><td>BAD_REQUEST</td><td>Malformed command or invalid name</td><td>—</td></tr>
-                <tr><td><span class="code-badge code-404">404</span></td><td>NOT_FOUND</td><td>Item does not exist on origin</td><td>—</td></tr>
-                <tr><td><span class="code-badge code-503">503</span></td><td>BUSY</td><td>Proxy at max connections</td><td>—</td></tr>
-                <tr><td><span class="code-badge code-504">504</span></td><td>ORIGIN_DOWN</td><td>BLACKOUT — origin down, item not cached</td><td>—</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Port Reference -->
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-value" style="font-size:1.2rem;color:var(--green)">TCP :8080</div>
-            <div class="stat-label">ORIGIN SERVER</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" style="font-size:1.2rem;color:var(--stale)">UDP :8081</div>
-            <div class="stat-label">HEARTBEAT</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" style="font-size:1.2rem;color:var(--blue)">TCP :9090</div>
-            <div class="stat-label">PROXY SERVER</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-value" style="font-size:1.2rem;color:var(--accent)">HTTP :7777</div>
-            <div class="stat-label">GUI BRIDGE</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-  </main>
-
-  <!-- ── RIGHT LOG PANEL ── -->
-  <aside class="log-panel">
-    <div class="log-header">
-      <div class="log-title">📡 Activity Log</div>
-      <button class="log-clear" onclick="clearLog()">CLEAR</button>
-    </div>
-    <div class="log-body" id="logBody"></div>
-  </aside>
-
-</div>
+  <div class="toast" id="toast"></div>
 
 <script>
-// ═══════════════════════════════════════
-//  BLACKOUT GUI — JavaScript
-// ═══════════════════════════════════════
+(() => {
+  const QUICK = [
+    ["hospital_directory.txt", "directory"],
+    ["floodguide.txt", "guide"],
+    ["flood_guide.txt", "guide"],
+    ["map_karachi.txt", "map"],
+    ["city_map.txt", "map"],
+    ["guide_firstaid.txt", "guide"],
+  ];
 
-const API = 'http://localhost:7777';
-let mode = 'keep';
-let proxyHost = '';
-let proxyPort = '';
-
-// ── Clock ──
-function updateClock() {
-  const now = new Date();
-  document.getElementById('clock').textContent =
-    now.toLocaleTimeString('en-PK', { hour12: false }) + ' PKT';
-}
-setInterval(updateClock, 1000);
-updateClock();
-
-// ── Load config from server ──
-async function loadConfig() {
-  try {
-    const r = await fetch(API + '/api/config');
-    const cfg = await r.json();
-    document.getElementById('cfgProxyHost').value = cfg.proxy_host;
-    document.getElementById('cfgProxyPort').value = cfg.proxy_port;
-    document.getElementById('nd-origin-addr').textContent = cfg.origin_host + ':' + cfg.origin_port;
-    document.getElementById('nd-proxy-addr').textContent  = cfg.proxy_host + ':' + cfg.proxy_port;
-  } catch(e) {
-    addLog('Cannot reach GUI bridge at ' + API, 'error');
-  }
-}
-
-function getConn() {
-  return {
-    host: document.getElementById('cfgProxyHost').value.trim() || null,
-    port: parseInt(document.getElementById('cfgProxyPort').value) || null,
-    mode: mode
+  const state = {
+    cmd: "GET",
+    lastLatency: null,
+    stats: {},
+    latencySeries: [],
+    busy: false,
   };
-}
 
-// ── Mode toggle ──
-function setMode(m) {
-  mode = m;
-  document.getElementById('modeKeep').classList.toggle('active', m === 'keep');
-  document.getElementById('modeClose').classList.toggle('active', m === 'close');
-  addLog('Connection mode → ' + m.toUpperCase(), 'info');
-}
+  let latencyChart;
+  let trafficChart;
 
-// ── Panel navigation ──
-function showPanel(name) {
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('panel-' + name).classList.add('active');
-  document.getElementById('nav-' + name).classList.add('active');
-}
+  const $ = (id) => document.getElementById(id);
 
-// ── Logging ──
-function addLog(msg, type = 'info') {
-  const body = document.getElementById('logBody');
-  const now = new Date().toLocaleTimeString('en-PK', { hour12: false });
-  const entry = document.createElement('div');
-  entry.className = 'log-entry';
-  entry.innerHTML = `<span class="log-ts">${now}</span><span class="log-msg ${type}">${escHtml(msg)}</span>`;
-  body.prepend(entry);
-  // Keep max 200 entries
-  while (body.children.length > 200) body.removeChild(body.lastChild);
-}
-function clearLog() { document.getElementById('logBody').innerHTML = ''; }
-
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-// ── Build response card HTML ──
-function buildRespCard(r) {
-  if (r.error) {
-    return `<div class="resp-card error">
-      <div class="resp-header">
-        <div class="resp-status">
-          <span class="code-badge code-err">ERR</span>
-          <span style="color:var(--danger);font-size:0.8rem">${escHtml(r.error)}</span>
-        </div>
-      </div>
-    </div>`;
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2600);
   }
 
-  const codeClass = 'code-' + (r.code || 'err');
-  let cardClass = r.code >= 400 ? 'error' : r.stale ? 'stale' : (r.source === 'CACHE' ? 'cached' : 'ok');
-
-  const srcChip = r.source
-    ? `<span class="meta-chip chip-src-${r.source.toLowerCase()}">${r.source}</span>` : '';
-  const freshChip = r.freshness
-    ? `<span class="meta-chip chip-${r.freshness.toLowerCase()}">${r.freshness}</span>` : '';
-  const catChip = r.category
-    ? `<span class="meta-chip" style="background:rgba(168,85,247,0.1);border-color:rgba(168,85,247,0.3);color:var(--purple)">${r.category}</span>` : '';
-  const timeChip = `<span class="meta-chip chip-time">⏱ ${r.elapsed_ms}ms</span>`;
-  const bytesChip = r.bytes_received
-    ? `<span class="meta-chip chip-bytes">↓ ${r.bytes_received}B</span>` : '';
-  const connChip = r.new_connection !== undefined
-    ? `<span class="meta-chip chip-time">${r.new_connection ? '🔗 new conn' : '♻ reused'}</span>` : '';
-  const maxAgeChip = r.maxAge
-    ? `<span class="meta-chip" style="background:rgba(100,116,139,0.1);border-color:rgba(100,116,139,0.3);color:var(--text2)">max-age ${r.maxAge}s</span>` : '';
-
-  let staleWarn = '';
-  if (r.stale) {
-    staleWarn = `<div class="stale-warn">⚠ WARNING: This copy is EXPIRED and may be outdated — origin is unreachable (BLACKOUT MODE)</div>`;
-  }
-
-  let bodyHtml = '';
-  if (r.body && r.code < 400) {
-    bodyHtml = `<div class="resp-body">${escHtml(r.body)}</div>`;
-  } else if (r.body && r.code >= 400) {
-    bodyHtml = `<div class="resp-body" style="color:var(--danger)">${escHtml(r.body)}</div>`;
-  }
-
-  return `<div class="resp-card ${cardClass}">
-    <div class="resp-header">
-      <div class="resp-status">
-        <span class="code-badge ${codeClass}">${r.code} ${r.name}</span>
-        <span style="color:var(--text3);font-size:0.75rem">${escHtml(r.command || '')} ${escHtml(r.arg || '')}</span>
-      </div>
-      <div class="resp-meta">
-        ${srcChip}${freshChip}${catChip}${maxAgeChip}${timeChip}${bytesChip}${connChip}
-      </div>
-    </div>
-    ${staleWarn}
-    ${bodyHtml}
-  </div>`;
-}
-
-// ── API call helper ──
-async function bopCall(endpoint, params = {}) {
-  const { host, port, mode: m } = getConn();
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== '') qs.set(k, v);
-  if (host) qs.set('host', host);
-  if (port) qs.set('port', port);
-  qs.set('mode', m);
-
-  const url = API + endpoint + '?' + qs.toString();
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error('HTTP ' + resp.status);
-  return resp.json();
-}
-
-// ═══════════════════════════════════════
-//  COMMANDS
-// ═══════════════════════════════════════
-
-// ── GET ──
-async function doGet(item) {
-  const inp = document.getElementById('getItem');
-  const name = item || inp.value.trim();
-  if (!name) { addLog('Enter an item name first', 'warn'); return; }
-  if (!item) inp.value = name;
-  showPanel('get');
-
-  const body = document.getElementById('getBody');
-  body.innerHTML = `<div class="spinner visible"><div class="spin-ring"></div> Fetching ${escHtml(name)}…</div>`;
-  addLog('GET ' + name + '…', 'info');
-
-  try {
-    const r = await bopCall('/api/get', { item: name });
-    updateStatusFromResp(r);
-    body.innerHTML = buildRespCard(r);
-    const type = r.ok ? (r.stale ? 'warn' : 'ok') : 'error';
-    addLog(`GET ${name} → ${r.code} ${r.name} (${r.elapsed_ms}ms)`, type);
-  } catch(e) {
-    body.innerHTML = buildRespCard({ error: e.message });
-    addLog('GET failed: ' + e.message, 'error');
-  }
-}
-
-// ── LIST ──
-async function doList() {
-  const cat = document.getElementById('listCat').value.trim();
-  showPanel('list');
-  const body = document.getElementById('listBody');
-  body.innerHTML = `<div class="spinner visible"><div class="spin-ring"></div> Listing${cat ? ' category: ' + cat : ' all items'}…</div>`;
-  addLog('LIST' + (cat ? ' ' + cat : '') + '…', 'info');
-
-  try {
-    const r = await bopCall('/api/list', { category: cat });
-    if (r.error) {
-      body.innerHTML = buildRespCard(r);
-      addLog('LIST failed: ' + r.error, 'error');
-      return;
-    }
-    addLog(`LIST → ${r.code} ${r.name}, ${(r.items||[]).length} items (${r.elapsed_ms}ms)`, r.ok ? 'ok' : 'error');
-
-    const items = r.items || [];
-    if (!items.length) {
-      body.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No items found${cat ? ' in category: ' + cat : ''}</div></div>`;
-      return;
-    }
-
-    const metaCard = buildRespCard(r);
-    const rows = items.map(it => `
-      <tr>
-        <td style="color:var(--text)">${escHtml(it.name)}</td>
-        <td><span class="meta-chip" style="background:rgba(168,85,247,0.1);border-color:rgba(168,85,247,0.3);color:var(--purple)">${escHtml(it.category)}</span></td>
-        <td style="color:var(--text3)">${escHtml(it.extra)}</td>
-        <td>
-          <div class="action-btns">
-            <button class="btn btn-green btn-sm" onclick="doGet('${escHtml(it.name)}')">GET</button>
-            <button class="btn btn-amber btn-sm" onclick="doPin('${escHtml(it.name)}')">PIN</button>
-            <button class="btn btn-blue btn-sm" onclick="doCheck('${escHtml(it.name)}')">CHECK</button>
-          </div>
-        </td>
-      </tr>`).join('');
-
-    body.innerHTML = `
-      ${metaCard}
-      <div class="resp-card ok" style="border-left-color:var(--cyan)">
-        <div class="resp-header"><span style="color:var(--cyan);font-size:0.75rem;letter-spacing:2px">AVAILABLE RESOURCES — ${items.length} ITEMS</span></div>
-        <div class="resp-body" style="max-height:none;padding:0">
-          <table class="list-table">
-            <thead><tr><th>Name</th><th>Category</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
-      </div>`;
-  } catch(e) {
-    body.innerHTML = buildRespCard({ error: e.message });
-    addLog('LIST failed: ' + e.message, 'error');
-  }
-}
-
-// ── PIN ──
-async function doPin(item) {
-  const inp = document.getElementById('pinItem');
-  const name = item || inp.value.trim();
-  if (!name) { addLog('Enter an item name to pin', 'warn'); return; }
-  if (!item) inp.value = name;
-  showPanel('pin');
-
-  const body = document.getElementById('pinBody');
-  body.innerHTML = `<div class="spinner visible"><div class="spin-ring"></div> Pinning ${escHtml(name)} to cache…</div>`;
-  addLog('PIN ' + name + '…', 'info');
-
-  try {
-    const r = await bopCall('/api/pin', { item: name });
-    body.innerHTML = buildRespCard(r);
-    addLog(`PIN ${name} → ${r.code} ${r.name} (${r.elapsed_ms}ms)`, r.ok ? 'ok' : 'error');
-  } catch(e) {
-    body.innerHTML = buildRespCard({ error: e.message });
-    addLog('PIN failed: ' + e.message, 'error');
-  }
-}
-
-// ── CHECK ──
-async function doCheck(item) {
-  const inp = document.getElementById('checkItem');
-  const name = item || inp.value.trim();
-  if (!name) { addLog('Enter an item name to check', 'warn'); return; }
-  if (!item) inp.value = name;
-  showPanel('check');
-
-  const body = document.getElementById('checkBody');
-  body.innerHTML = `<div class="spinner visible"><div class="spin-ring"></div> Checking ${escHtml(name)}…</div>`;
-  addLog('CHECK ' + name + '…', 'info');
-
-  try {
-    const r = await bopCall('/api/check', { item: name });
-    body.innerHTML = buildRespCard(r);
-    addLog(`CHECK ${name} → ${r.code} ${r.name} (${r.elapsed_ms}ms)`, r.ok ? 'ok' : 'error');
-  } catch(e) {
-    body.innerHTML = buildRespCard({ error: e.message });
-    addLog('CHECK failed: ' + e.message, 'error');
-  }
-}
-
-// ── STATS ──
-async function doStats() {
-  showPanel('stats');
-  const body = document.getElementById('statsBody');
-  body.innerHTML = `<div class="spinner visible"><div class="spin-ring"></div> Fetching proxy stats…</div>`;
-  addLog('STATS…', 'info');
-
-  try {
-    const r = await bopCall('/api/stats');
-    if (r.error) {
-      body.innerHTML = buildRespCard(r);
-      addLog('STATS failed: ' + r.error, 'error');
-      return;
-    }
-    addLog(`STATS → ${r.code} ${r.name} (${r.elapsed_ms}ms)`, r.ok ? 'ok' : 'error');
-
-    const stats = r.stats || {};
-    const labels = {
-      requests: 'Total Requests', hits: 'Cache Hits',
-      misses: 'Cache Misses', stale_served: 'Stale Served',
-      origin_fetches: 'Origin Fetches', connections: 'Connections',
-      bytes_sent: 'Bytes Sent'
+  function cfg() {
+    return {
+      host: $("proxyHost").value.trim() || "127.0.0.1",
+      port: Number($("proxyPort").value.trim() || 9090),
+      mode: $("connMode").value,
     };
-    const cards = Object.entries(stats).map(([k, v]) => `
-      <div class="stat-card">
-        <div class="stat-value">${escHtml(v)}</div>
-        <div class="stat-label">${labels[k] || k.replace(/_/g,' ').toUpperCase()}</div>
-      </div>`).join('');
-
-    // Compute hit rate
-    const hits = parseInt(stats.hits || 0);
-    const total = parseInt(stats.requests || 0);
-    const hitRate = total > 0 ? Math.round(hits / total * 100) : 0;
-
-    body.innerHTML = `
-      ${buildRespCard(r)}
-      <div class="stats-grid">${cards}</div>
-      <div class="resp-card ok" style="border-left-color:var(--green)">
-        <div class="resp-header">
-          <span style="color:var(--green);font-size:0.75rem;letter-spacing:2px">CACHE HIT RATE</span>
-          <span style="color:var(--green);font-size:1.5rem;font-weight:bold">${hitRate}%</span>
-        </div>
-        <div class="resp-body" style="padding:12px 16px">
-          <div style="background:var(--bg3);border-radius:4px;height:12px;overflow:hidden">
-            <div style="background:var(--green);height:100%;width:${hitRate}%;transition:width 1s;border-radius:4px;box-shadow:var(--glow-grn)"></div>
-          </div>
-          <div style="margin-top:6px;font-size:0.7rem;color:var(--text3)">${hits} hits / ${total} requests</div>
-        </div>
-      </div>`;
-  } catch(e) {
-    body.innerHTML = buildRespCard({ error: e.message });
-    addLog('STATS failed: ' + e.message, 'error');
   }
-}
 
-// ── PING PROXY (test connection) ──
-async function pingProxy() {
-  addLog('Testing proxy connection…', 'info');
-  try {
-    const r = await bopCall('/api/stats');
-    if (r.error) {
-      setProxyStatus('offline');
-      addLog('Proxy unreachable: ' + r.error, 'error');
-    } else {
-      setProxyStatus('online');
-      addLog('Proxy reachable → ' + r.code + ' ' + r.name, 'ok');
+  function qs(params) {
+    const c = cfg();
+    const p = new URLSearchParams({
+      host: c.host,
+      port: String(c.port),
+      mode: c.mode,
+      ...params,
+    });
+    return p.toString();
+  }
+
+  async function api(path, params = {}) {
+    const res = await fetch(`${path}?${qs(params)}`);
+    return res.json();
+  }
+
+  function logLine(ok, text) {
+    const box = $("activityLog");
+    const row = document.createElement("div");
+    row.className = `log-line ${ok ? "ok" : "bad"}`;
+    const t = new Date().toLocaleTimeString();
+    row.innerHTML = `<span class="t">${t}</span>${text}`;
+    box.prepend(row);
+  }
+
+  function setBusy(on) {
+    state.busy = on;
+    ["btnRun", "btnBench", "btnHealth", "btnList", "btnRefreshStats"].forEach((id) => {
+      $(id).disabled = on;
+    });
+  }
+
+  function chipClass(code, name) {
+    if (!code) return "bad";
+    if (code >= 400) return "bad";
+    if (code === 211 || name === "STALE") return "warn";
+    return "ok";
+  }
+
+  function renderResult(data, title) {
+    const head = $("resultHead");
+    const body = $("resultBody");
+    if (data.error && !data.code) {
+      head.innerHTML = `<span class="chip bad">ERROR</span><span class="chip info">${title || "request"}</span>`;
+      body.textContent = data.error;
+      return;
     }
-  } catch(e) {
-    setProxyStatus('offline');
-    addLog('Proxy test failed: ' + e.message, 'error');
+    const chips = [
+      `<span class="chip ${chipClass(data.code, data.name)}">${data.code || "—"} ${data.name || ""}</span>`,
+      data.source ? `<span class="chip info">Source ${data.source}</span>` : "",
+      data.freshness ? `<span class="chip ${data.freshness === "STALE" ? "warn" : "ok"}">${data.freshness}</span>` : "",
+      data.elapsed_ms != null ? `<span class="chip info">${data.elapsed_ms} ms</span>` : "",
+      data.category ? `<span class="chip info">${data.category}</span>` : "",
+      data.maxAge ? `<span class="chip info">max-age ${data.maxAge}s</span>` : "",
+    ].filter(Boolean).join("");
+    head.innerHTML = chips || `<span class="chip info">${title || "result"}</span>`;
+    body.textContent = data.body || data.error || JSON.stringify(data.stats || data, null, 2);
   }
-}
 
-// ── Status pill updates ──
-function setProxyStatus(state) {
-  const el = document.getElementById('proxyStatus');
-  const lbl = document.getElementById('proxyLabel');
-  el.className = 'status-pill ' + state;
-  lbl.textContent = state === 'online' ? 'PROXY ONLINE' : state === 'offline' ? 'PROXY OFFLINE' : 'PROXY ?';
-}
+  function updateMetrics(stats, latency) {
+    if (latency != null) {
+      state.lastLatency = latency;
+      $("mLat").textContent = `${latency.toFixed ? latency.toFixed(1) : latency} ms`;
+    }
+    if (!stats) return;
+    state.stats = stats;
+    $("mHit").textContent = `${stats.hit_ratio_percent ?? "0"}%`;
+    $("mReq").textContent = stats.requests ?? "0";
+    $("mCache").textContent = `${stats.items_cached ?? "0"} / ${stats.items_pinned ?? "0"}`;
+    $("uptimePill").textContent = `uptime ${stats.uptime_seconds ?? "—"}s`;
 
-function updateStatusFromResp(r) {
-  if (!r) return;
-  if (r.error) { setProxyStatus('offline'); return; }
-  setProxyStatus('online');
-  // Infer origin status from code
-  const origin = document.getElementById('originStatus');
-  const lbl = document.getElementById('originLabel');
-  if (r.code === 200 || r.source === 'ORIGIN') {
-    origin.className = 'status-pill online';
-    lbl.textContent = 'ORIGIN ONLINE';
-  } else if (r.code === 211 || r.code === 504) {
-    origin.className = 'status-pill offline';
-    lbl.textContent = '⚡ BLACKOUT';
-  } else if (r.code >= 200) {
-    origin.className = 'status-pill unknown';
-    lbl.textContent = 'ORIGIN ?';
+    const originUp = String(stats.origin_status || "").toUpperCase() === "UP";
+    $("originStatus").textContent = originUp ? "Origin UP" : "Origin DOWN / unknown";
+    $("originDot").className = `dot ${originUp ? "live" : "down"}`;
+
+    updateTrafficChart(stats);
   }
-}
 
-// ── Dashboard quick actions ──
-function quickGet(item) {
-  document.getElementById('getItem').value = item;
-  doGet(item).then(r => {
-    // Show result in dashboard too
+  function updateTrafficChart(stats) {
+    const hits = Number(stats.cache_hits || 0);
+    const misses = Number(stats.cache_misses || 0);
+    const stale = Number(stats.stale_served || 0);
+    const fails = Number(stats.origin_failures || 0);
+    trafficChart.data.datasets[0].data = [hits, misses, stale, fails];
+    trafficChart.update("none");
+  }
+
+  function pushLatencyPoint(label, ms) {
+    state.latencySeries.push({ label, ms });
+    if (state.latencySeries.length > 24) state.latencySeries.shift();
+    latencyChart.data.labels = state.latencySeries.map((p) => p.label);
+    latencyChart.data.datasets[0].data = state.latencySeries.map((p) => p.ms);
+    latencyChart.update();
+  }
+
+  function initCharts() {
+    const grid = "rgba(142, 174, 160, 0.18)";
+    const tick = "#8eaea0";
+    latencyChart = new Chart($("latencyChart"), {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [{
+          label: "Latency (ms)",
+          data: [],
+          borderColor: "#2ee6a6",
+          backgroundColor: "rgba(46, 230, 166, 0.18)",
+          fill: true,
+          tension: 0.35,
+          pointRadius: 3,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: tick } } },
+        scales: {
+          x: { ticks: { color: tick }, grid: { color: grid } },
+          y: { ticks: { color: tick }, grid: { color: grid } },
+        },
+      },
+    });
+
+    trafficChart = new Chart($("trafficChart"), {
+      type: "doughnut",
+      data: {
+        labels: ["Hits", "Misses", "Stale", "Origin fail"],
+        datasets: [{
+          data: [0, 0, 0, 0],
+          backgroundColor: ["#2ee6a6", "#5ec8ff", "#f0a202", "#ff5d5d"],
+          borderWidth: 0,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: "bottom", labels: { color: tick } } },
+      },
+    });
+  }
+
+  function renderQuick() {
+    const box = $("quickItems");
+    box.innerHTML = QUICK.map(([name, cat]) => `
+      <button type="button" data-item="${name}">
+        <div class="name">${name}</div>
+        <div class="meta">${cat}</div>
+      </button>
+    `).join("");
+    box.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("itemName").value = btn.dataset.item;
+        state.cmd = "GET";
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.cmd === "GET"));
+        runCommand();
+      });
+    });
+  }
+
+  function renderCatalog(items) {
+    const box = $("catalog");
+    if (!items || !items.length) {
+      box.innerHTML = `<div class="item-row"><div><strong>Cache empty</strong><span>PIN or GET an item first</span></div></div>`;
+      return;
+    }
+    box.innerHTML = items.map((it) => `
+      <div class="item-row">
+        <div>
+          <strong>${it.name}</strong>
+          <span>${it.category || "uncategorized"}${it.extra ? " · " + it.extra : ""}</span>
+        </div>
+        <div class="item-actions">
+          <button class="btn btn-ghost" data-act="get" data-name="${it.name}">GET</button>
+          <button class="btn btn-ghost" data-act="check" data-name="${it.name}">CHECK</button>
+          <button class="btn btn-ghost" data-act="pin" data-name="${it.name}">PIN</button>
+        </div>
+      </div>
+    `).join("");
+    box.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        $("itemName").value = btn.dataset.name;
+        state.cmd = btn.dataset.act.toUpperCase();
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.cmd === state.cmd));
+        await runCommand();
+      });
+    });
+  }
+
+  async function refreshStats() {
+    const data = await api("/api/stats");
+    if (data.ok) {
+      updateMetrics(data.stats || {}, data.elapsed_ms);
+      $("proxyStatus").textContent = "Proxy reachable";
+      $("proxyDot").className = "dot live";
+      logLine(true, `STATS ${data.code} ${data.name} (${data.elapsed_ms} ms)`);
+      return data;
+    }
+    $("proxyStatus").textContent = "Proxy unreachable";
+    $("proxyDot").className = "dot down";
+    $("originDot").className = "dot warn";
+    $("originStatus").textContent = "Origin unknown";
+    logLine(false, data.error || "STATS failed");
+    return data;
+  }
+
+  async function refreshList() {
+    const data = await api("/api/list");
+    if (data.ok) {
+      renderCatalog(data.items || []);
+      if (data.elapsed_ms != null) {
+        pushLatencyPoint("LIST", data.elapsed_ms);
+        updateMetrics(null, data.elapsed_ms);
+      }
+      logLine(true, `LIST ${data.code} · ${(data.items || []).length} items`);
+    } else {
+      logLine(false, data.error || "LIST failed");
+      toast(data.error || "LIST failed");
+    }
+    return data;
+  }
+
+  async function probeHealth() {
+    setBusy(true);
+    try {
+      const data = await api("/api/health");
+      if (data.ok) {
+        $("proxyStatus").textContent = `Proxy OK · ${data.elapsed_ms} ms`;
+        $("proxyDot").className = "dot live";
+        const stats = data.probe && data.probe.stats;
+        if (stats) updateMetrics(stats, data.elapsed_ms);
+        toast("Proxy probe succeeded");
+        logLine(true, `HEALTH ok (${data.elapsed_ms} ms)`);
+      } else {
+        $("proxyStatus").textContent = "Proxy unreachable";
+        $("proxyDot").className = "dot down";
+        toast(data.probe?.error || "Proxy probe failed");
+        logLine(false, data.probe?.error || "HEALTH failed");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runCommand() {
+    const cmd = state.cmd;
+    const item = $("itemName").value.trim();
+    if (["GET", "PIN", "CHECK"].includes(cmd) && !item) {
+      toast("Item name required");
+      return;
+    }
+    setBusy(true);
+    try {
+      let data;
+      if (cmd === "GET") data = await api("/api/get", { item });
+      else if (cmd === "PIN") data = await api("/api/pin", { item });
+      else if (cmd === "CHECK") data = await api("/api/check", { item });
+      else if (cmd === "LIST") data = await api("/api/list", { category: item });
+      else if (cmd === "STATS") data = await api("/api/stats");
+      else if (cmd === "BYE") data = await api("/api/bye");
+      else return;
+
+      renderResult(data, cmd);
+      if (data.elapsed_ms != null) {
+        pushLatencyPoint(cmd, data.elapsed_ms);
+        updateMetrics(cmd === "STATS" ? (data.stats || {}) : null, data.elapsed_ms);
+      }
+      if (cmd === "STATS" && data.ok) updateMetrics(data.stats || {}, data.elapsed_ms);
+      if (cmd === "LIST" && data.ok) renderCatalog(data.items || []);
+      if (data.ok) {
+        logLine(true, `${cmd}${item ? " " + item : ""} → ${data.code} ${data.name} (${data.elapsed_ms} ms)`);
+        toast(`${cmd} → ${data.code} ${data.name}`);
+      } else {
+        logLine(false, `${cmd} failed: ${data.error || data.name}`);
+        toast(data.error || `${cmd} failed`);
+      }
+      if (["GET", "PIN", "CHECK"].includes(cmd)) {
+        try { await refreshStats(); } catch (_) {}
+      }
+    } catch (err) {
+      renderResult({ error: String(err) }, cmd);
+      logLine(false, String(err));
+      toast("Request failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runBench() {
+    const item = $("itemName").value.trim() || "hospital_directory.txt";
+    const repeats = $("benchRepeats").value || "8";
+    setBusy(true);
+    try {
+      const data = await api("/api/bench", { item, repeats });
+      if (!data.ok) {
+        toast(data.error || "Benchmark failed");
+        logLine(false, "BENCH failed");
+        renderResult(data, "BENCH");
+        return;
+      }
+      (data.runs || []).forEach((r) => {
+        if (r.elapsed_ms != null) pushLatencyPoint(`#${r.run}`, r.elapsed_ms);
+      });
+      const s = data.summary || {};
+      renderResult({
+        ok: true,
+        code: 240,
+        name: "BENCH",
+        body: `item=${data.item}\nmode=${data.mode}\ncount=${s.count}\nmean=${s.mean_ms} ms\nstdev=${s.stdev_ms} ms\nmin=${s.min_ms} ms\nmax=${s.max_ms} ms`,
+        elapsed_ms: s.mean_ms,
+      }, "BENCH");
+      updateMetrics(null, s.mean_ms);
+      toast(`Bench mean ${s.mean_ms} ms`);
+      logLine(true, `BENCH ${item} mean=${s.mean_ms} ms (n=${s.count})`);
+      await refreshStats();
+    } catch (err) {
+      toast(String(err));
+      logLine(false, String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loadConfig() {
+    try {
+      const conf = await fetch("/api/config").then((r) => r.json());
+      const localGui = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+      if (localGui) {
+        $("proxyHost").value = "127.0.0.1";
+      } else if (conf.proxy_host) {
+        $("proxyHost").value = conf.proxy_host;
+      }
+      if (conf.proxy_port) $("proxyPort").value = conf.proxy_port;
+      if (conf.demo_item) $("itemName").value = conf.demo_item;
+    } catch (_) {}
+  }
+
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.cmd = tab.dataset.cmd;
+      document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+      const needsItem = ["GET", "PIN", "CHECK", "LIST"].includes(state.cmd);
+      $("itemForm").style.opacity = needsItem || state.cmd === "STATS" || state.cmd === "BYE" ? "1" : "1";
+      $("itemName").disabled = ["STATS", "BYE"].includes(state.cmd);
+    });
   });
-}
-function quickPin(item) {
-  document.getElementById('pinItem').value = item;
-  doPin(item);
-}
 
-// ── Dashboard refresh ──
-async function refreshDashboard() {
-  addLog('Dashboard refresh…', 'info');
-  await pingProxy();
-}
+  $("btnRun").addEventListener("click", runCommand);
+  $("btnClear").addEventListener("click", () => {
+    $("resultHead").innerHTML = `<span class="chip info">idle</span>`;
+    $("resultBody").textContent = "Run a command to see the BOP response body here.";
+  });
+  $("btnHealth").addEventListener("click", probeHealth);
+  $("btnList").addEventListener("click", async () => {
+    setBusy(true);
+    try { await refreshList(); } finally { setBusy(false); }
+  });
+  $("btnRefreshStats").addEventListener("click", async () => {
+    setBusy(true);
+    try { await refreshStats(); } finally { setBusy(false); }
+  });
+  $("btnBench").addEventListener("click", runBench);
+  $("btnClearLog").addEventListener("click", () => { $("activityLog").innerHTML = ""; });
+  $("itemName").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") runCommand();
+  });
 
-// ═══════════════════════════════════════
-//  KEY BINDINGS
-// ═══════════════════════════════════════
-document.addEventListener('keydown', e => {
-  if (e.key === 'Enter') {
-    const active = document.querySelector('.panel.active');
-    if (!active) return;
-    const id = active.id;
-    if (id === 'panel-get')   doGet();
-    if (id === 'panel-list')  doList();
-    if (id === 'panel-pin')   doPin();
-    if (id === 'panel-check') doCheck();
-  }
-});
+  initCharts();
+  renderQuick();
+  loadConfig().then(async () => {
+    await probeHealth();
+    await refreshList().catch(() => {});
+  });
 
-// ═══════════════════════════════════════
-//  INIT
-// ═══════════════════════════════════════
-(async () => {
-  await loadConfig();
-  addLog('BLACKOUT GUI initialized', 'info');
-  addLog('Bridge: http://localhost:7777', 'info');
-  await pingProxy();
+  setInterval(() => {
+    if (!state.busy) refreshStats().catch(() => {});
+  }, 8000);
 })();
 </script>
 </body>
 </html>
-
