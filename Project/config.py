@@ -1,12 +1,13 @@
 import os
 
+
 # --- HOSTS ---
 ORIGIN_HOST = os.environ.get("BOP_ORIGIN_HOST", "10.110.156.139")
 PROXY_HOST  = os.environ.get("BOP_PROXY_HOST", "10.110.156.171")
 CLIENT_HOST = os.environ.get("BOP_CLIENT_HOST", "10.110.156.61")
 
-# --- PORTS ---
 
+# --- PORTS ---
 PROXY_PORT = 9090
 ORIGIN_TCP_PORT = 8080
 ORIGIN_PORT = 8080  
